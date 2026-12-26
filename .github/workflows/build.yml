@@ -1,0 +1,62 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Scoring rules
+        run: node --test test/rules.test.js
+      - name: Computer-only matches
+        run: |
+          pids=()
+          for args in "hk 60 3" "hk 60 0" "jp 60" "tw 60"; do
+            node test/sim.js $args & pids+=($!)
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # The runner image also carries beta platforms, so name the one we want.
+      - name: Install Android 36
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36"'
+      # Optional: without this secret the APK gets a one-time key and cannot update an installed copy.
+      - name: Load signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+            echo "KEYSTORE=$RUNNER_TEMP/signing.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::KEYSTORE_BASE64 is not set. This APK cannot update an installed copy."
+          fi
+      - name: Build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+          android/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mahjong-apk
+          path: android/build/mahjong.apk
+          if-no-files-found: error

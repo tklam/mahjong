@@ -4,7 +4,7 @@ Checked against Google's help pages on 27 December 2026. Play Console's own prom
 
 ## 1. Decide before the first upload
 
-- **Package name:** `com.nerv.mahjong`. It can never change after the first upload.
+- **Package name:** `com.kokoro.mahjong`. It can never change after the first upload.
 - **Developer account:** one-time registration and identity check at play.google.com/console. Your developer name and a contact email are public.
 - **Testing rule:** personal accounts created after 13 November 2023 need a closed test with at least 12 testers opted in for 14 days in a row before they can apply for production. Invite 15 to 18 in case some leave.
 

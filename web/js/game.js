@@ -61,7 +61,7 @@ class Game {
     const n = this.rule.flowers ? 144 : 136, w = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [w[i], w[j]] = [w[j], w[i]]; }
     this.wall = w; this.result = null; this.calls = 0; this.kans = []; this.pendingDora = 0; this.turn = this.dealer;
-    this.lastDiscard = null; this.doraN = 1; this.dead = [];
+    this.lastDiscard = null; this.doraN = 1; this.discards = 0; this.dead = [];
     if (this.v === 'jp') this.dead = w.splice(-14); // 0-3 kong tiles, 4-8 indicators, 9-13 ura
     this.players = [0, 1, 2, 3].map(seat => ({ seat, hand: [], melds: [], river: [], flowers: [], riichi: 0, ippatsu: false, furiten: false, temp: false, waits: [], drawn: null, turns: 0 }));
     const size = this.rule.sets * 3 + 1;
@@ -79,7 +79,7 @@ class Game {
   updateWaits(p) { p.waits = R.waitsOf(R.countsOf(p.hand), this.need(p), this.v); }
   isFuriten(p) { return this.v === 'jp' && (p.furiten || p.temp || p.waits.some(k => p.river.some(r => kindOf(r.id) === k))); }
 
-  /* Score a possible win. `hand` excludes the winning tile. */
+  /* Score a possible win. `hand` excludes the winning tile. `flags.guess` leaves out the hidden ura dora. */
   winInfo(p, id, tsumo, flags = {}, hand = null) {
     hand = hand || (tsumo ? p.hand.filter(t => t !== id) : p.hand);
     const counts = R.countsOf(hand); counts[kindOf(id)]++;
@@ -92,7 +92,7 @@ class Game {
       flowers: p.flowers.map(kindOf), riichi: p.riichi, ippatsu: p.ippatsu,
       last: this.left === 0 && !flags.rinshan, rinshan: !!flags.rinshan, chankan: !!flags.chankan,
       first: tsumo && !this.calls && p.turns === 0 && !flags.rinshan,
-      dora: this.dora.map(kindOf), ura: this.ura.map(kindOf), red: this.v === 'jp' ? every.filter(t => R.RED.includes(t)).length : 0,
+      dora: this.dora.map(kindOf), ura: flags.guess ? [] : this.ura.map(kindOf), red: this.v === 'jp' ? every.filter(t => R.RED.includes(t)).length : 0,
     });
   }
   canKan() { return this.left > 0 && (this.v !== 'jp' || this.kans.length < 4); }
@@ -235,7 +235,9 @@ class Game {
       const tsumogiri = id === p.drawn;
       p.hand = p.hand.filter(t => t !== id).sort(byKind); p.drawn = null; p.ippatsu = false;
       if (riichi) p.riichi = !this.calls && p.turns === 0 ? 2 : 1;
-      p.river.push({ id, tsumogiri, riichi, taken: false }); p.turns++;
+      p.river.push({ id, tsumogiri, riichi, taken: false, n: ++this.discards }); // n: order on the table
+      if (riichi) p.riichiAt = this.discards;
+      p.turns++;
       this.updateWaits(p); this.lastDiscard = { seat: p.seat, id };
       if (riichi) await this.emit('call', { seat: p.seat, call: 'riichi' });
       await this.emit('discard', { seat: p.seat, id });

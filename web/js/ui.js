@@ -6,8 +6,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), never = () => new Promi
 
 /* ---------- saved preferences ---------- */
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mj.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mj.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
-const prefs = Object.assign({ variant: 'hk', rounds: 1, minFan: 3, speed: 1, oneTap: false, sound: true, numbers: false }, store.get('prefs', {}));
+const prefs = Object.assign({ variant: 'hk', rounds: 1, minFan: 3, level: 0, speed: 1, oneTap: false, sound: true, numbers: false }, store.get('prefs', {}));
 const savePrefs = () => store.set('prefs', prefs);
+
+/* Opponents improve with every hand finished. Each difficulty starts at its own skill and
+   climbs towards 1 (expert); `pace` is how many hands close about 63% of the gap. */
+const LEVELS = [{ from: .1, pace: 400 }, { from: .45, pace: 250 }, { from: .75, pace: 120 }];
+const handsPlayed = () => Math.max(0, +store.get('hands', 0) || 0);
+const skill = () => { const l = LEVELS[prefs.level] || LEVELS[0]; return 1 - (1 - l.from) * Math.exp(-handsPlayed() / l.pace); };
+const rank = () => Math.max(1, Math.round(skill() * 100));
 
 const WORDS = {
   hk: { chi: '上', pon: '碰', kan: '槓', ron: '食糊', tsumo: '自摸', pass: '過' },
@@ -82,7 +89,7 @@ const human = {
 function prompt(o) { return new Promise(res => { ask = { o, res }; sel = null; riichiMode = false; render(); }); }
 function answer(a) { if (!ask) return; const r = ask.res; ask = null; sel = null; riichiMode = false; render(); r(a); }
 
-const brain = new window.AI();
+let brain = new window.AI();
 const cpu = {
   async turn(g, p, o) { await pace(380); return g.quit ? never() : brain.turn(g, p, o); },
   async claim(g, p, o) { return g.quit ? never() : brain.claim(g, p, o); },
@@ -99,6 +106,7 @@ async function onEvent(g, e, d) {
   if (g.quit) return never();
   fresh = e === 'discard' ? d.id : null;
   if (e === 'start') {
+    brain = new window.AI(skill());
     auto.discard = false; shown = null; store.set('save', g.snapshot()); render();
     await banner(roundName(g), 0, 'round', 900);
   } else if (e === 'draw') { render(); if (d.seat === 0) snd.pick(); }
@@ -106,6 +114,7 @@ async function onEvent(g, e, d) {
   else if (e === 'discard') { snd.clack(); render(); await pace(170); }
   else if (e === 'call') { d.call === 'ron' || d.call === 'tsumo' ? snd.win() : snd.call(); render(); await banner(WORDS[g.v][d.call], d.seat, d.call, d.call === 'ron' || d.call === 'tsumo' ? 1100 : 600); }
   else if (e === 'result') {
+    store.set('hands', handsPlayed() + 1);
     if (g.over) store.set('save', null); else { const s = g.snapshot(); s.resume.handNo++; store.set('save', s); }
     shown = d; render(); await pace(500); if (g.quit) return never();
     await showResult(g, d);
@@ -185,7 +194,7 @@ function renderWaits(g, me, turn) {
   $('waits').innerHTML = `<strong>${furiten ? '振聽' : '聽牌'}</strong>` + w.map(k => {
     const id = k * 4 + (k < 27 && k % 9 === 4 ? 1 : 0); // plain copy, never the red five
     const pretend = Object.assign(Object.create(me), { riichi: riichiMode ? 1 : me.riichi });
-    const ok = g.winInfo(pretend, id, false, {}, hand), self = ok || g.winInfo(pretend, id, true, {}, hand);
+    const ok = g.winInfo(pretend, id, false, { guess: true }, hand), self = ok || g.winInfo(pretend, id, true, { guess: true }, hand);
     return `<div class="${ok ? '' : 'weak'}">${kindTile(k)}<span>${u[k]} 張</span><small>${ok ? ok.label.split(' ').slice(0, 2).join('') : self ? '限自摸' : g.v === 'jp' ? '無役' : '番不足'}</small></div>`;
   }).join('');
 }
@@ -245,7 +254,7 @@ async function showResult(g, d) {
 }
 function page(html, g, wide) { return new Promise(res => { const go = () => { if (g.quit) return; closeModal(); res(); }; modal(html + '<button class="go" data-m="next">繼續<small>Continue</small></button>', go, wide); }); }
 function showFinal(g, order) {
-  modal(`<h2>對局結束<small>Final result</small></h2><ol class="final">${order.map((s, i) => `<li class="${s ? '' : 'me'}"><b>${i + 1}</b>${Art.avatar(s)}<span>${nameOf(s)}</span><strong>${g.scores[s]}</strong><em>${signed(g.scores[s] - g.rule.start)}</em></li>`).join('')}</ol><div class="row"><button class="go" data-m="again">再來一局<small>Play again</small></button><button class="go plain" data-m="home">主選單<small>Main menu</small></button></div>`);
+  modal(`<h2>對局結束<small>Final result</small></h2><ol class="final">${order.map((s, i) => `<li class="${s ? '' : 'me'}"><b>${i + 1}</b>${Art.avatar(s)}<span>${nameOf(s)}</span><strong>${g.scores[s]}</strong><em>${signed(g.scores[s] - g.rule.start)}</em></li>`).join('')}</ol><p class="sub">對手等級 Lv. ${rank()} · 已完成 ${handsPlayed()} 局<small> Opponent level · hands finished</small></p><div class="row"><button class="go" data-m="again">再來一局<small>Play again</small></button><button class="go plain" data-m="home">主選單<small>Main menu</small></button></div>`);
 }
 const opt = (key, val, zh, en) => `<button data-p="${key}" data-v='${JSON.stringify(val)}' aria-pressed="${prefs[key] === val}">${zh}<small>${en}</small></button>`;
 const settingsRows = () => `<div class="set"><span>速度<small>Speed</small></span><div class="seg">${opt('speed', 0, '慢', 'Slow')}${opt('speed', 1, '中', 'Normal')}${opt('speed', 2, '快', 'Fast')}</div></div>
@@ -257,7 +266,7 @@ function pause() {
   modal(`<h2>暫停<small>Paused</small></h2>${settingsRows()}<div class="row"><button class="go" data-m="close">返回牌桌<small>Resume</small></button><button class="go plain" data-m="rules">規則<small>Rules</small></button><button class="go plain" data-m="home">離開<small>Leave, hand restarts</small></button></div>`, closeModal);
   $('modal').dataset.kind = 'pause';
 }
-function settings() { modal(`<h2>設定<small>Settings</small></h2>${settingsRows()}<p class="note">私隱：本遊戲不收集任何資料，亦不會連接網絡。對局及設定儲存在你的裝置。<small>Privacy: this game collects no data and never goes online. Matches and settings are saved on your device.</small></p><div class="row"><button class="go" data-m="close">完成<small>Done</small></button></div>`, closeModal); }
+function settings() { modal(`<h2>設定<small>Settings</small></h2>${settingsRows()}<p class="note">私隱：本遊戲不收集任何資料，亦不會連接網絡。對局及設定儲存在你的裝置。<small>Privacy: this game collects no data and never goes online. Matches and settings are saved on your device.</small></p><div class="set"><span>對手成長<small>Opponent growth</small></span><button class="go plain" data-m="reset">由頭開始<small>Start over from hand 0</small></button></div><div class="row"><button class="go" data-m="close">完成<small>Done</small></button></div>`, closeModal); }
 const RULES = {
   hk: ['香港麻雀 Hong Kong', ['144 張，13 張手牌，連花牌。4 副順子或刻子加一對。', '144 tiles with flowers, 13 in hand. Make four sets and a pair.'], ['起糊番數可選 0、1、3 番，預設 3 番，13 番封頂。', 'Choose a minimum of 0, 1 or 3 fan. The default is 3, and hands are capped at 13.'], ['出銃者一人付全數（自摸每家的兩倍），自摸三家各付一份。', 'The discarder pays for everyone: twice what each player pays on a self-draw.'], ['截糊：同時食糊時，只計下家優先的一位。流局莊家連莊。', 'If two players can win on one tile, only the next in turn does. The dealer stays after a win or a draw.'], ['不設七對子、花糊、包牌及過水限制。', 'Seven pairs, flower wins, liability payments and passed-win limits are not used.']],
   jp: ['日本麻雀 Japan (Riichi)', ['136 張，三張赤寶牌，25000 點起，30000 點結束。', '136 tiles, three red fives. Start with 25,000; the leader needs 30,000 or one more wind is played.'], ['必須有役才能和牌。振聽時不能榮和。', 'A hand needs at least one yaku, and you cannot win on a discard while furiten.'], ['立直、一發、裏寶牌、槓寶牌、本場及不聽罰符齊備。', 'Riichi, ippatsu, ura and kan dora, honba and no-ten payments are all in play.'], ['可多家榮和，禁止食替，途中流局：九種九牌、四風、四槓、四家立直。', 'Several players may win on one tile. No swap-calling. Four kinds of abortive draw apply.'], ['不設包牌（責任支付）。國士不能搶暗槓。', 'Liability payments and robbing a concealed kan with Kokushi are not used.']],
@@ -272,6 +281,7 @@ $('modal').addEventListener('click', e => {
   const p = e.target.closest('[data-p]'); if (p) { prefs[p.dataset.p] = JSON.parse(p.dataset.v); savePrefs(); p.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === p)); snd.pick(); if (game && !$('table').hidden) render(); return; }
   const m = e.target.closest('[data-m]'); if (!m) return;
   const a = m.dataset.m;
+  if (a === 'reset') { if (m.dataset.sure) { store.set('hands', 0); m.innerHTML = '已重設<small>Reset done</small>'; m.disabled = true; if (!game) drawMenu(); } else { m.dataset.sure = 1; m.innerHTML = '確定重設？<small>Tap again to reset</small>'; } return; }
   if (a === 'next') modalClose && modalClose(); else if (a === 'close') closeModal();
   else if (a === 'rules') rules(game ? game.v : prefs.variant); else if (a === 'home') home();
   else if (a === 'again') start({ variant: prefs.variant, minFan: prefs.minFan, rounds: prefs.rounds });
@@ -288,6 +298,7 @@ function drawMenu() {
   <div class="pickers"><div class="cards">${['hk', 'jp', 'tw'].map(k => `<button class="card ${k}" data-c="${k}" aria-pressed="${k === v}"><span class="mini">${BLURB[k][2].map(t => kindTile(t)).join('')}</span><strong>${R.VARIANTS[k].name}</strong><em>${R.VARIANTS[k].en}</em><span>${BLURB[k][0]}</span><small>${BLURB[k][1]}</small></button>`).join('')}</div>
   <div class="opts"><div class="set"><span>場數<small>Length</small></span><div class="seg">${opt('rounds', 1, '東風', '1 wind')}${opt('rounds', 2, '東南', '2 winds')}${opt('rounds', 4, '全莊', '4 winds')}</div></div>
   <div class="set" ${v === 'hk' ? '' : 'style="visibility:hidden"'}><span>起糊<small>Minimum</small></span><div class="seg">${opt('minFan', 0, '0 番', 'Any')}${opt('minFan', 1, '1 番', '1 fan')}${opt('minFan', 3, '3 番', '3 fan')}</div></div></div>
+  <div class="set level"><span>難度<small>Difficulty</small></span><div class="seg">${opt('level', 0, '初級', 'Easy')}${opt('level', 1, '中級', 'Normal')}${opt('level', 2, '高級', 'Hard')}</div><div class="grow"><b>對手 Lv. ${rank()}</b><i><u style="width:${rank()}%"></u></i><small>打得越多，對手越強 · They improve as you play</small></div></div>
   <div class="row"><button class="go" data-h="play">開始<small>Start</small></button>${save ? `<button class="go second" data-h="resume">繼續對局<small>Resume ${R.VARIANTS[save.variant].en}</small></button>` : ''}<button class="go plain" data-h="rules">規則<small>Rules</small></button><button class="go plain" data-h="set">設定<small>Settings</small></button></div></div>`;
 }
 $('menu').addEventListener('click', e => {

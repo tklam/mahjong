@@ -10,6 +10,11 @@ EASY TO FOLLOW
 • Every win lists its scoring elements in Chinese and English
 • Short rules for each version are built in
 
+OPPONENTS THAT GROW WITH YOU
+• Easy, Normal and Hard
+• At every level they improve as you finish more hands
+• They play fair and never see your tiles
+
 MADE FOR YOUR PHONE
 • Large tiles and buttons in a landscape table view
 • Choose one or two taps to discard, and slow, normal or fast play

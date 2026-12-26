@@ -23,4 +23,5 @@ Offline mahjong against three computer players. Hong Kong rules by default; Japa
 
     node --test test/rules.test.js
     node test/sim.js hk 25 3        # variant, matches, minimum fan
+    node test/strength.js jp 1 0.5 45   # does skill 1 beat skill 0.5?
     node test/ui.js /tmp hk         # needs chromium; saves screenshots

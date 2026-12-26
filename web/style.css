@@ -150,3 +150,7 @@ h1 small{display:block;font:700 34px/1.2 Roboto,sans-serif}
 .note{font-size:20px}.note small{display:block;font-size:17px;color:#5c5570}
 /* 16:9 and squarer screens: keep the corner panel off the table */
 .narrow #plane{margin-left:-520px}.narrow .info{width:215px;gap:10px}.narrow .info small{display:none}.narrow .info strong{font-size:23px;width:100px}.narrow .info .dora{--w:30px}
+.level{justify-content:flex-start;gap:22px}.level>span{flex:none}
+.grow{flex:1;min-width:0;line-height:1.2}.grow i{display:block;height:12px;margin:5px 0;border-radius:6px;background:#16625d;overflow:hidden}.grow u{display:block;height:100%;border-radius:6px;background:#ffd34d}.grow small{display:block;font-size:17px;font-weight:500}
+.card{height:270px}.card .mini{margin-bottom:18px}.pickers{padding-top:34px;padding-bottom:28px}
+.set .go{height:60px;font-size:24px}.sheet:has([data-m=reset]){gap:11px;padding-block:18px}

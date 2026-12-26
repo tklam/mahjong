@@ -89,10 +89,19 @@ const human = {
 function prompt(o) { return new Promise(res => { ask = { o, res }; sel = null; riichiMode = false; render(); }); }
 function answer(a) { if (!ask) return; const r = ask.res; ask = null; sel = null; riichiMode = false; render(); r(a); }
 
-let brain = new window.AI();
+/* Each hand, each opponent may or may not be reading the player. The chance is 0 up to level 50 and
+   rises to 100% at level 100 once they know the player well. This adds variety, not measured strength. */
+let brains = [], habits = null;
+function seatOpponents(v) {
+  const s = skill(), saved = store.get('style', {});
+  habits = new window.Style(saved && saved[v]);
+  const read = habits.read(v), chance = Math.max(0, 2 * s - 1) * read.trust;
+  brains = [0, 1, 2, 3].map(seat => new window.AI(s, {}, seat && Math.random() < chance ? { seat: 0, habits: read, sharp: .5 + Math.random() / 2 } : null));
+}
+function saveHabits(v) { store.set('style', Object.assign({}, store.get('style', {}), { [v]: habits.d })); }
 const cpu = {
-  async turn(g, p, o) { await pace(380); return g.quit ? never() : brain.turn(g, p, o); },
-  async claim(g, p, o) { return g.quit ? never() : brain.claim(g, p, o); },
+  async turn(g, p, o) { await pace(380); return g.quit ? never() : brains[p.seat].turn(g, p, o); },
+  async claim(g, p, o) { return g.quit ? never() : brains[p.seat].claim(g, p, o); },
 };
 
 function start(opts) {
@@ -106,15 +115,15 @@ async function onEvent(g, e, d) {
   if (g.quit) return never();
   fresh = e === 'discard' ? d.id : null;
   if (e === 'start') {
-    brain = new window.AI(skill());
+    seatOpponents(g.v);
     auto.discard = false; shown = null; store.set('save', g.snapshot()); render();
     await banner(roundName(g), 0, 'round', 900);
   } else if (e === 'draw') { render(); if (d.seat === 0) snd.pick(); }
   else if (e === 'flower') { render(); await banner('補花', d.seat, '', 330); }
-  else if (e === 'discard') { snd.clack(); render(); await pace(170); }
+  else if (e === 'discard') { if (d.seat === 0 && !auto.discard) habits.discard(g, 0, d.id); snd.clack(); render(); await pace(170); }
   else if (e === 'call') { d.call === 'ron' || d.call === 'tsumo' ? snd.win() : snd.call(); render(); await banner(WORDS[g.v][d.call], d.seat, d.call, d.call === 'ron' || d.call === 'tsumo' ? 1100 : 600); }
   else if (e === 'result') {
-    store.set('hands', handsPlayed() + 1);
+    store.set('hands', handsPlayed() + 1); habits.result(g, 0, d); saveHabits(g.v);
     if (g.over) store.set('save', null); else { const s = g.snapshot(); s.resume.handNo++; store.set('save', s); }
     shown = d; render(); await pace(500); if (g.quit) return never();
     await showResult(g, d);
@@ -281,7 +290,7 @@ $('modal').addEventListener('click', e => {
   const p = e.target.closest('[data-p]'); if (p) { prefs[p.dataset.p] = JSON.parse(p.dataset.v); savePrefs(); p.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === p)); snd.pick(); if (game && !$('table').hidden) render(); return; }
   const m = e.target.closest('[data-m]'); if (!m) return;
   const a = m.dataset.m;
-  if (a === 'reset') { if (m.dataset.sure) { store.set('hands', 0); m.innerHTML = '已重設<small>Reset done</small>'; m.disabled = true; if (!game) drawMenu(); } else { m.dataset.sure = 1; m.innerHTML = '確定重設？<small>Tap again to reset</small>'; } return; }
+  if (a === 'reset') { if (m.dataset.sure) { store.set('hands', 0); store.set('style', {}); m.innerHTML = '已重設<small>Reset done</small>'; m.disabled = true; if (!game) drawMenu(); } else { m.dataset.sure = 1; m.innerHTML = '確定重設？<small>Tap again to reset</small>'; } return; }
   if (a === 'next') modalClose && modalClose(); else if (a === 'close') closeModal();
   else if (a === 'rules') rules(game ? game.v : prefs.variant); else if (a === 'home') home();
   else if (a === 'again') start({ variant: prefs.variant, minFan: prefs.minFan, rounds: prefs.rounds });
@@ -319,7 +328,7 @@ window.App = {
     if (!$('table').hidden) { pause(); return true; }
     return false;
   },
-  get game() { return game; }, get ask() { return ask; }, start, answer, showResult, render,
+  get game() { return game; }, get ask() { return ask; }, get brains() { return brains; }, start, answer, showResult, render,
 };
 home();
 })();

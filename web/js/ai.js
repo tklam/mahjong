@@ -65,12 +65,13 @@ function bestPlan(g, ps, c, n) {
   return b;
 }
 // Expert defence: how likely tile k is to deal in, using everything that is face up.
-function dangerHard(g, p, k, u) {
+function dangerHard(g, p, k, u, only, level) { // only/level: risk against one player at a given threat
   let d = 0;
-  for (const q of g.players) {
+  for (const q of only ? [only] : g.players) {
     if (q === p) continue;
     const open = q.melds.filter(m => m.type !== 'ankan'), sets = g.rule.sets;
     let threat = q.riichi ? 1 : open.length >= sets - 1 ? .6 : open.length === sets - 2 && g.left < 40 ? .3 : g.left < 22 ? .12 : 0;
+    if (only) threat = level;
     if (!threat) continue;
     // Passed over since their hand last changed, or since their riichi: they cannot (or would already) win on it.
     const since = q.riichi ? q.riichiAt : q.river.length ? q.river[q.river.length - 1].n : 0;
@@ -110,7 +111,7 @@ function danger(g, p, k, u) {
 }
 /* Expected worth of a ready hand: unseen winning tiles times what each would really score.
    A discard win can come from three players, so it counts more than a self-draw. */
-function readyWorth(g, p, melds, hand, u) {
+function readyWorth(g, p, melds, hand, u, eye) {
   const n = g.rule.sets - melds.length, w = R.waitsOf(R.countsOf(hand), n, g.v);
   if (!w.length) return 0;
   const closed = melds.every(m => m.type === 'ankan'), q = Object.assign(Object.create(p), { melds, riichi: g.v === 'jp' && closed ? 1 : 0, ippatsu: false, turns: 1 });
@@ -119,12 +120,12 @@ function readyWorth(g, p, melds, hand, u) {
   for (const k of w) {
     if (!u[k]) continue;
     const id = k * 4 + 1, pay = (info, from) => info ? R.payments(g.v, info, { winner: p.seat, from, dealer: g.dealer, honba: g.honba })[p.seat] : 0;
-    t += u[k] * (pay(g.winInfo(q, id, true, { guess: true }, hand), -1) + (furiten ? 0 : 2 * pay(g.winInfo(q, id, false, { guess: true }, hand), (p.seat + 1) % 4)));
+    t += u[k] * (pay(g.winInfo(q, id, true, { guess: true }, hand), -1) + (furiten ? 0 : (eye ? 2 + .67 * eye.sharp * (root.StyleRead.feeds(g, g.players[eye.seat], k, eye.habits) - 1) : 2) * pay(g.winInfo(q, id, false, { guess: true }, hand), (p.seat + 1) % 4)));
   }
   return t;
 }
 /* Same for a hand one step from ready: look at every useful draw and the best discard after it. */
-function nearWorth(g, p, melds, hand, u) {
+function nearWorth(g, p, melds, hand, u, eye) {
   const n = g.rule.sets - melds.length, c = R.countsOf(hand);
   let t = 0;
   for (let k = 0; k < 34; k++) if (u[k] > 0 && c[k] < 4) {
@@ -135,7 +136,7 @@ function nearWorth(g, p, melds, hand, u) {
       for (const id of full) {
         const d = kindOf(id); if (tried.has(d)) continue; tried.add(d);
         c[d]--; const ok = R.shanten(c, n, g.v) === 0; c[d]++;
-        if (ok) { const i = full.indexOf(id); b = Math.max(b, readyWorth(g, p, melds, full.slice(0, i).concat(full.slice(i + 1)), u)); }
+        if (ok) { const i = full.indexOf(id); b = Math.max(b, readyWorth(g, p, melds, full.slice(0, i).concat(full.slice(i + 1)), u, eye)); }
       }
       u[k]++; t += u[k] * b;
     }
@@ -162,7 +163,7 @@ function chooseDiscard(ai, g, p, ids, melds = p.melds, hand = p.hand, noisy = fa
     for (const x of cand) { c[x.k]--; x.real = R.shanten(c, n, g.v); c[x.k]++; near = Math.min(near, x.real); }
     if (near <= 1) for (const x of cand) if (x.real === near) {
       const rest = hand.filter(t => t !== x.id);
-      x.worth = near === 0 ? readyWorth(g, p, melds, rest, u) : nearWorth(g, p, melds, rest, u); top = Math.max(top, x.worth);
+      x.worth = near === 0 ? readyWorth(g, p, melds, rest, u, ai.eye) : nearWorth(g, p, melds, rest, u, ai.eye); top = Math.max(top, x.worth);
     }
   }
   for (const x of cand) {
@@ -175,6 +176,11 @@ function chooseDiscard(ai, g, p, ids, melds = p.melds, hand = p.hand, noisy = fa
     }
     const d = h ? h * dangerHard(g, p, x.k, u) + (1 - h) * danger(g, p, x.k, u) : danger(g, p, x.k, u);
     s -= d * care;
+    // separate factor: what this opponent has learned about the player
+    if (ai.eye && ai.eye.seat !== p.seat) {
+      const q = g.players[ai.eye.seat];
+      s -= ai.eye.sharp * Math.min(care, T.eye) * root.StyleRead.extra(g, q, x.k, ai.eye.habits, level => dangerHard(g, p, x.k, u, q, level));
+    }
     if (dora.includes(x.k)) s -= 6 + T.dora * h;
     if (g.v === 'jp' && R.RED.includes(x.id)) s -= 5 + T.dora * h;
     if (x.k < 27) s -= Math.min(x.k % 9, 8 - x.k % 9) * .3; // let outside tiles go first
@@ -191,9 +197,10 @@ function leading(g, p) {
   return place === 0 ? 1 : place === 3 ? -.6 : 0;
 }
 // Chosen with test/strength.js.
-const TUNE = { look: 80, value: .2, far: 40, call: .6, flush: .2, one: 10, ready: 1.5, dora: 6, lead: .6, noise: 90, miss: .5 };
+const TUNE = { eye: 10, look: 80, value: .2, far: 40, call: .6, flush: .2, one: 10, ready: 1.5, dora: 6, lead: .6, noise: 90, miss: .5 };
 class AI {
-  constructor(skill = .5, tune) { this.skill = skill; this.weak = Math.max(0, 1 - 2 * skill); this.hard = Math.max(0, 2 * skill - 1); this.T = Object.assign({}, TUNE, tune); }
+  /* eye: { seat, habits, sharp } - who is being read, their habits, and how sharply (0-1). Leave out for none. */
+  constructor(skill = .5, tune, eye) { this.eye = eye && eye.sharp > 0 ? eye : null; this.skill = skill; this.weak = Math.max(0, 1 - 2 * skill); this.hard = Math.max(0, 2 * skill - 1); this.T = Object.assign({}, TUNE, tune); }
   turn(g, p, o) {
     if (o.tsumo) return { type: 'tsumo' };
     const c = R.countsOf(p.hand), n = g.rule.sets - p.melds.length;

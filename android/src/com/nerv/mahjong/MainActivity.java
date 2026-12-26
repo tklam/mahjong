@@ -1,4 +1,4 @@
-package com.tklam.mahjong;
+package com.nerv.mahjong;
 
 import android.app.Activity;
 import android.graphics.Color;

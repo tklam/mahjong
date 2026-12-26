@@ -15,6 +15,10 @@ Offline mahjong against three computer players. Hong Kong rules by default; Japa
 
 `android/debug.keystore` is created on the first build. Keep it: updates must be signed with the same key.
 
+## Google Play
+
+`store/` has the listing text, graphics and [submission checklist](store/CHECKLIST.md). `docs/privacy.html` is the privacy policy.
+
 ## Test
 
     node --test test/rules.test.js

@@ -24,7 +24,7 @@ function fit() {
   if (turn) [w, h] = [h, w];
   W = Math.max(1200, Math.min(1700, 720 * w / h));
   const s = Math.min(w / W, h / 720), x = (w - W * s) / 2, y = (h - 720 * s) / 2, el = $('stage');
-  el.style.width = W + 'px';
+  el.style.width = W + 'px'; el.classList.toggle('narrow', W < 1400);
   el.style.transform = turn ? `translate(${innerWidth}px,0) rotate(90deg) translate(${x}px,${y}px) scale(${s})` : `translate(${x}px,${y}px) scale(${s})`;
 }
 addEventListener('resize', fit); fit();
@@ -257,7 +257,7 @@ function pause() {
   modal(`<h2>暫停<small>Paused</small></h2>${settingsRows()}<div class="row"><button class="go" data-m="close">返回牌桌<small>Resume</small></button><button class="go plain" data-m="rules">規則<small>Rules</small></button><button class="go plain" data-m="home">離開<small>Leave, hand restarts</small></button></div>`, closeModal);
   $('modal').dataset.kind = 'pause';
 }
-function settings() { modal(`<h2>設定<small>Settings</small></h2>${settingsRows()}<div class="row"><button class="go" data-m="close">完成<small>Done</small></button></div>`, closeModal); }
+function settings() { modal(`<h2>設定<small>Settings</small></h2>${settingsRows()}<p class="note">私隱：本遊戲不收集任何資料，亦不會連接網絡。對局及設定儲存在你的裝置。<small>Privacy: this game collects no data and never goes online. Matches and settings are saved on your device.</small></p><div class="row"><button class="go" data-m="close">完成<small>Done</small></button></div>`, closeModal); }
 const RULES = {
   hk: ['香港麻雀 Hong Kong', ['144 張，13 張手牌，連花牌。4 副順子或刻子加一對。', '144 tiles with flowers, 13 in hand. Make four sets and a pair.'], ['起糊番數可選 0、1、3 番，預設 3 番，13 番封頂。', 'Choose a minimum of 0, 1 or 3 fan. The default is 3, and hands are capped at 13.'], ['出銃者一人付全數（自摸每家的兩倍），自摸三家各付一份。', 'The discarder pays for everyone: twice what each player pays on a self-draw.'], ['截糊：同時食糊時，只計下家優先的一位。流局莊家連莊。', 'If two players can win on one tile, only the next in turn does. The dealer stays after a win or a draw.'], ['不設七對子、花糊、包牌及過水限制。', 'Seven pairs, flower wins, liability payments and passed-win limits are not used.']],
   jp: ['日本麻雀 Japan (Riichi)', ['136 張，三張赤寶牌，25000 點起，30000 點結束。', '136 tiles, three red fives. Start with 25,000; the leader needs 30,000 or one more wind is played.'], ['必須有役才能和牌。振聽時不能榮和。', 'A hand needs at least one yaku, and you cannot win on a discard while furiten.'], ['立直、一發、裏寶牌、槓寶牌、本場及不聽罰符齊備。', 'Riichi, ippatsu, ura and kan dora, honba and no-ten payments are all in play.'], ['可多家榮和，禁止食替，途中流局：九種九牌、四風、四槓、四家立直。', 'Several players may win on one tile. No swap-calling. Four kinds of abortive draw apply.'], ['不設包牌（責任支付）。國士不能搶暗槓。', 'Liability payments and robbing a concealed kan with Kokushi are not used.']],

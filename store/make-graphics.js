@@ -21,8 +21,8 @@ async function make([name, v, seed, when]) {
     await send('Page.navigate', { url: 'file://' + path.resolve(__dirname, '../web/index.html') });
     for (let i = 0; i < 100 && !await ev('!!window.App'); i++) await sleep(50);
     if (v === 'rules') await ev('document.querySelector("[data-h=rules]").click()');
-    else if (feature) await ev(`document.head.insertAdjacentHTML('beforeend','<style>#f{position:fixed;inset:0;background:linear-gradient(100deg,#e9574f 0 47%,#1f7f78 47.1%)}#f h1{left:64px;top:84px;font-size:150px}#f h1 small{font-size:42px}#f .fan{--w:58px;left:66px;bottom:74px}#f .cast{left:530px;top:122px}#f .cast div{width:164px;height:226px}#f .cast svg{width:226px;height:226px;margin-left:-31px}</style>');
-      document.body.innerHTML='<div id="f"><h1>麻雀<small>Mahjong</small></h1><div class="cast">'+[1,0,3].map(i=>'<div>'+Art.avatar(i)+'</div>').join('')+'</div><div class="fan">'+[31,32,33,27,18].map(k=>'<div class="t"><b class="f'+k+'"></b></div>').join('')+'</div></div>'`);
+    else if (feature) await ev(`document.head.insertAdjacentHTML('beforeend','<style>#f{position:fixed;inset:0;background:linear-gradient(100deg,#e9574f 0 47%,#1f7f78 47.1%)}#f h1{left:56px;top:112px;font-size:98px}#f h1 small{font-size:38px}#f .fan{--w:58px;left:66px;bottom:74px}#f .cast{left:530px;top:122px}#f .cast div{width:164px;height:226px}#f .cast svg{width:226px;height:226px;margin-left:-31px}</style>');
+      document.body.innerHTML='<div id="f"><h1>にゃん雀<small>Nyanjan Mahjong</small></h1><div class="cast">'+[1,0,3].map(i=>'<div>'+Art.avatar(i)+'</div>').join('')+'</div><div class="fan">'+[31,32,33,27,18].map(k=>'<div class="t"><b class="f'+k+'"></b></div>').join('')+'</div></div>'`);
     else if (when) {
       await ev(`(()=>{let s=${seed}*7919;const rand=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
         const st=setTimeout;window.setTimeout=(f,ms)=>st(f,window.__done?ms:0);const b=new AI(),cond=()=>{${when}};

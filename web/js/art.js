@@ -59,7 +59,7 @@ const st = document.createElement('style'); st.textContent = css; document.head.
 
 /* Characters: one head-and-shoulders drawing with different ears, fur and clothes. */
 const CAST = [
-  { name: '小福', en: 'Mochi', fur: '#fff4e4', shade: '#f0d3b2', mark: '#ef9a4d', eye: '#2f8f7a', coat: '#d6384f', trim: '#ffd36b', bg: ['#ffd9a8', '#f58f6c'], ear: 'cat' },
+  { name: 'にゃん', en: 'Nyan', fur: '#fff4e4', shade: '#f0d3b2', mark: '#ef9a4d', eye: '#2f8f7a', coat: '#d6384f', trim: '#ffd36b', bg: ['#ffd9a8', '#f58f6c'], ear: 'cat' },
   { name: '阿狸', en: 'Kon', fur: '#f59443', shade: '#d9722b', mark: '#fff3e2', eye: '#7a3fb0', coat: '#2f4f9e', trim: '#f4f0ff', bg: ['#b9c9ff', '#6d7fe0'], ear: 'fox' },
   { name: '胖達', en: 'Bao', fur: '#ffffff', shade: '#d9e0ea', mark: '#2b3040', eye: '#1c2433', coat: '#1f8a5b', trim: '#e9ffd6', bg: ['#c9f2cf', '#58b98a'], ear: 'panda' },
   { name: '月兔', en: 'Luna', fur: '#efe6ff', shade: '#cdbdf0', mark: '#ff9fc0', eye: '#d23a78', coat: '#6b3fa0', trim: '#ffe3f0', bg: ['#ffd0e4', '#c67bd6'], ear: 'rabbit' },

@@ -1,4 +1,4 @@
-# 麻雀 Mahjong
+# Nyanjan にゃん雀
 
 Offline mahjong against three computer players. Hong Kong rules by default; Japan (riichi) and Taiwan (16 tiles) are on the main menu.
 

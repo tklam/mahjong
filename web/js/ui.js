@@ -284,7 +284,7 @@ function home() {
 const BLURB = { hk: ['13 張 · 花牌 · 番', 'Flowers, 3 fan to win', [31, 27, 34]], jp: ['立直 · 寶牌 · 役', 'Riichi, dora and yaku', [4, 33, 18]], tw: ['16 張 · 花牌 · 台', '16 tiles, five sets', [32, 40, 8]] };
 function drawMenu() {
   const save = store.get('save', null), v = prefs.variant;
-  $('menu').innerHTML = `<div class="hero"><h1>麻雀<small>Mahjong</small></h1><div class="cast">${[1, 0, 3].map(i => `<div>${Art.avatar(i)}</div>`).join('')}</div><div class="fan">${[31, 32, 33, 27, 18].map(k => kindTile(k)).join('')}</div></div>
+  $('menu').innerHTML = `<div class="hero"><h1>にゃん雀<small>Nyanjan Mahjong</small></h1><div class="cast">${[1, 0, 3].map(i => `<div>${Art.avatar(i)}</div>`).join('')}</div><div class="fan">${[31, 32, 33, 27, 18].map(k => kindTile(k)).join('')}</div></div>
   <div class="pickers"><div class="cards">${['hk', 'jp', 'tw'].map(k => `<button class="card ${k}" data-c="${k}" aria-pressed="${k === v}"><span class="mini">${BLURB[k][2].map(t => kindTile(t)).join('')}</span><strong>${R.VARIANTS[k].name}</strong><em>${R.VARIANTS[k].en}</em><span>${BLURB[k][0]}</span><small>${BLURB[k][1]}</small></button>`).join('')}</div>
   <div class="opts"><div class="set"><span>場數<small>Length</small></span><div class="seg">${opt('rounds', 1, '東風', '1 wind')}${opt('rounds', 2, '東南', '2 winds')}${opt('rounds', 4, '全莊', '4 winds')}</div></div>
   <div class="set" ${v === 'hk' ? '' : 'style="visibility:hidden"'}><span>起糊<small>Minimum</small></span><div class="seg">${opt('minFan', 0, '0 番', 'Any')}${opt('minFan', 1, '1 番', '1 fan')}${opt('minFan', 3, '3 番', '3 fan')}</div></div></div>

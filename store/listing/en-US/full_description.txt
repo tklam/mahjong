@@ -1,4 +1,4 @@
-Play mahjong your way, anywhere. Choose Hong Kong, Japanese or Taiwanese rules and sit down with three computer opponents. No account and no internet connection needed.
+Nyanjan (にゃん雀) is "meow" plus "mahjong". Play your way, anywhere. Choose Hong Kong, Japanese or Taiwanese rules and sit down with three computer opponents. No account and no internet connection needed.
 
 THREE RULE SETS
 • Hong Kong: 13 tiles with flowers, and a minimum of 0, 1 or 3 fan

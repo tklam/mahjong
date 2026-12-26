@@ -132,7 +132,7 @@ h2{font:900 44px/1.1 'Noto Serif CJK TC','Noto Serif TC',serif}h2 small{font:500
 #menu .seg [aria-pressed=true]{background:#d6384f}#menu [data-h=play]{min-width:210px}
 #menu{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);background:linear-gradient(100deg,#e9574f 0 36%,#1f7f78 36.1%)}
 .hero{position:relative}
-h1{position:absolute;left:44px;top:26px;font:900 132px/1 'Noto Serif CJK TC','Noto Serif TC',serif;text-shadow:0 6px 0 rgba(120,20,30,.45)}
+h1{position:absolute;left:40px;top:44px;white-space:nowrap;font:900 104px/1.05 'Noto Serif CJK TC','Noto Serif TC',serif;text-shadow:0 6px 0 rgba(120,20,30,.45)}
 h1 small{display:block;font:700 34px/1.2 Roboto,sans-serif}
 .cast{position:absolute;left:36px;top:246px;display:flex}
 .cast div{width:172px;height:216px;border-radius:26px;overflow:hidden;box-shadow:0 0 0 6px #fff,0 14px 24px rgba(80,10,20,.4);transform:rotate(-7deg) translateY(18px);margin-right:-34px}

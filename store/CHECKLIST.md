@@ -1,4 +1,4 @@
-# Google Play submission
+# Google Play submission: Nyanjan にゃん雀
 
 Checked against Google's help pages on 27 December 2026. Play Console's own prompts win if they differ.
 
